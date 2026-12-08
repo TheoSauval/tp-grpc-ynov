@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: inventory-service
+  grpc:
+    server:
+      port: 9092

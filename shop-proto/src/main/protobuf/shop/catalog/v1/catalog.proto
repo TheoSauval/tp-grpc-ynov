@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package shop.catalog.v1;
+
+import "shop/common/v1/common.proto";
+
+option java_multiple_files = true;
+option java_package = "fr.ynov.shop.catalog.v1";
+option java_outer_classname = "CatalogProto";
+
+service CatalogService {
+  // Unary : NOT_FOUND si la référence est inconnue, INVALID_ARGUMENT si elle est vide.
+  rpc GetProduct(GetProductRequest) returns (Product);
+  // Server streaming : un message par produit, filtrage optionnel par catégorie.
+  rpc ListProducts(ListProductsRequest) returns (stream Product);
+}
+
+enum Category {
+  // Valeur par défaut : "aucune catégorie" (sert de "pas de filtre" dans ListProducts).
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_BOOK = 1;
+  CATEGORY_ELECTRONICS = 2;
+  CATEGORY_CLOTHING = 3;
+}
+
+message Product {
+  string sku = 1;
+  string name = 2;
+  string description = 3;
+  Category category = 4;
+  shop.common.v1.Money price = 5;
+}
+
+message GetProductRequest {
+  string sku = 1;
+}
+
+message ListProductsRequest {
+  // CATEGORY_UNSPECIFIED (ou absent) => tous les produits.
+  Category category = 1;
+}

@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: order-service
+  grpc:
+    server:
+      port: 9093
+    client:
+      channel:
+        # Adresses des services appelés, surchargeables (ex. variable SPRING_GRPC_CLIENT_CHANNEL_CATALOG_TARGET
+        # ou --spring.grpc.client.channel.catalog.target=static://catalog:9091).
+        catalog:
+          target: static://localhost:9091
+        inventory:
+          target: static://localhost:9092
+
+order:
+  downstream:
+    # Délai maximal d'attente de chaque appel vers catalog-service / inventory-service.
+    timeout: 2s
+    # Après un UNAVAILABLE : attente maximale de la reconnexion avant de rejouer l'appel (une seule fois).
+    reconnect-wait: 250ms

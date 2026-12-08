@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package shop.inventory.v1;
+
+import "shop/common/v1/common.proto";
+
+option java_multiple_files = true;
+option java_package = "fr.ynov.shop.inventory.v1";
+option java_outer_classname = "InventoryProto";
+
+service InventoryService {
+  // Unary : quantité disponible, 0 pour une référence inconnue.
+  rpc GetStock(GetStockRequest) returns (StockLevel);
+
+  // Unary : réservation atomique (tout ou rien) d'une ou plusieurs lignes.
+  // FAILED_PRECONDITION si une ligne n'a pas assez de stock (aucune ligne n'est alors réservée),
+  // INVALID_ARGUMENT si la demande est incohérente (aucune ligne, référence vide, quantité <= 0).
+  // Idempotente par "reference" : rejouer la même référence renvoie la réservation existante ;
+  // ABORTED si cette référence a déjà été libérée par ReleaseReservation.
+  rpc Reserve(ReserveRequest) returns (ReserveResponse);
+
+  // Unary : annule les réservations associées à une référence et restitue le stock.
+  // Utilisé en compensation quand l'appelant n'a pas pu obtenir la réponse de Reserve.
+  rpc ReleaseReservation(ReleaseReservationRequest) returns (ReleaseReservationResponse);
+
+  // Client streaming : série de lignes de réapprovisionnement, récapitulatif à la fin.
+  rpc Restock(stream RestockLine) returns (RestockSummary);
+}
+
+message GetStockRequest {
+  string sku = 1;
+}
+
+message StockLevel {
+  string sku = 1;
+  int32 quantity = 2;
+}
+
+message ReserveRequest {
+  // Clé de corrélation / idempotence fournie par l'appelant (ex. identifiant de commande). Optionnelle.
+  string reference = 1;
+  repeated shop.common.v1.SkuQuantity lines = 2;
+}
+
+message ReservedLine {
+  string sku = 1;
+  int32 quantity = 2;
+  string reservation_id = 3;
+  // Stock restant pour cette référence après la réservation.
+  int32 remaining_quantity = 4;
+}
+
+message ReserveResponse {
+  string reference = 1;
+  repeated ReservedLine lines = 2;
+}
+
+message ReleaseReservationRequest {
+  string reference = 1;
+}
+
+message ReleaseReservationResponse {
+  // Nombre de lignes libérées (0 si rien n'était réservé pour cette référence).
+  int32 released_lines = 1;
+}
+
+message RestockLine {
+  string sku = 1;
+  int32 quantity = 2;
+}
+
+message RestockSummary {
+  int32 line_count = 1;
+  int64 total_units = 2;
+  // Niveau final de chaque référence concernée, dans l'ordre de première apparition.
+  repeated StockLevel levels = 3;
+}

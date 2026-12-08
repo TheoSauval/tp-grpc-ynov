@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: catalog-service
+  grpc:
+    server:
+      port: 9091
+
+catalog:
+  # Latence artificielle ajoutée à chaque appel de CatalogService (recette, scénario 11).
+  # Exemple : java -jar target/catalog-service-1.0.0.jar --catalog.simulated-latency=3s
+  simulated-latency: 0ms
